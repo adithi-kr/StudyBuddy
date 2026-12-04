@@ -1,0 +1,9 @@
+# local database (holds user accounts) and DB browser project file
+*.db
+*.sqbpro
+
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/

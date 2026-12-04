@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}StudyBuddy{% endblock %} · StudyBuddy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+    <header class="nav">
+        <div class="nav-inner">
+            <a class="brand" href="{{ '/dashboard' if session.get('user_id') else '/' }}">
+                <span class="brand-icon">📚</span> StudyBuddy
+            </a>
+
+            <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"
+                onclick="this.setAttribute('aria-expanded', document.body.classList.toggle('menu-open'))">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="nav-links">
+                {% if session.get('user_id') %}
+                {% set links = [
+                ('/dashboard', '🏠', 'Dashboard'),
+                ('/planner', '📋', 'Planner'),
+                ('/performance', '📊', 'Performance'),
+                ('/focus', '⏱', 'Focus'),
+                ('/calendar', '📅', 'Calendar')
+                ] %}
+                {% for href, icon, label in links %}
+                <a href="{{ href }}" class="{% if request.path == href %}active{% endif %}">
+                    <span>{{ icon }}</span> {{ label }}
+                </a>
+                {% endfor %}
+                <a href="/logout" class="nav-logout">Log out</a>
+                {% else %}
+                <a href="/login_page" class="{% if request.path == '/login_page' %}active{% endif %}">Log in</a>
+                <a href="/register" class="btn btn-small">Sign up</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="page">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>📚 StudyBuddy — study a little every day.</p>
+        <button class="cat-toggle" id="catToggle" type="button">🐈‍⬛ Hide cat</button>
+    </footer>
+
+    <!-- Black cat study buddy -->
+    <div class="cat" id="cat" aria-label="Your cat study buddy. Click to pet." role="button" tabindex="0">
+        <div class="cat-bubble" id="catBubble"></div>
+        <div class="cat-zzz">z<span>z</span><span>z</span></div>
+        <svg class="cat-svg" viewBox="0 0 120 80" aria-hidden="true">
+            <path class="cat-tail" d="M24 42 C 8 40, 2 24, 10 10" />
+            <g class="cat-legs">
+                <rect class="leg leg-a" x="30" y="50" width="7" height="22" rx="3.5" />
+                <rect class="leg leg-b" x="40" y="50" width="7" height="22" rx="3.5" />
+                <rect class="leg leg-b" x="62" y="50" width="7" height="22" rx="3.5" />
+                <rect class="leg leg-a" x="72" y="50" width="7" height="22" rx="3.5" />
+            </g>
+            <g class="cat-body">
+                <ellipse cx="52" cy="45" rx="30" ry="15" />
+                <g class="cat-head">
+                    <polygon points="73,22 75,4 87,15" />
+                    <polygon class="ear-in" points="76,18 77,9 83,15" />
+                    <polygon points="88,15 98,3 100,21" />
+                    <polygon class="ear-in" points="91,15 97,8 98,18" />
+                    <circle cx="86" cy="29" r="15" />
+                    <g class="cat-eyes">
+                        <ellipse class="eye" cx="81" cy="27" rx="3.4" ry="4.2" />
+                        <ellipse class="pupil" cx="81.6" cy="27" rx="1.1" ry="3.4" />
+                        <ellipse class="eye" cx="93" cy="27" rx="3.4" ry="4.2" />
+                        <ellipse class="pupil" cx="93.6" cy="27" rx="1.1" ry="3.4" />
+                    </g>
+                    <g class="cat-sleep-eyes">
+                        <path d="M78 28 q3 3 6 0" />
+                        <path d="M90 28 q3 3 6 0" />
+                    </g>
+                    <polygon class="nose" points="86,33 89,33 87.5,35" />
+                    <g class="whiskers">
+                        <line x1="92" y1="35" x2="108" y2="32" />
+                        <line x1="92" y1="37" x2="108" y2="38" />
+                        <line x1="81" y1="35" x2="66" y2="32" />
+                        <line x1="81" y1="37" x2="66" y2="38" />
+                    </g>
+                    <path class="collar" d="M74 39 q12 8 24 0" />
+                    <circle class="bell" cx="86" cy="43.5" r="2.4" />
+                </g>
+            </g>
+        </svg>
+    </div>
+
+    <script src="{{ url_for('static', filename='cat.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Focus Timer{% endblock %}
+
+{% block content %}
+<div class="page-head" style="text-align:center">
+    <h1>⏱ Focus Timer</h1>
+    <p>Pick a subject, set your minutes, and focus.</p>
+</div>
+
+<div class="card focus-card">
+    <div class="focus-inputs">
+        <input type="text" id="subject" placeholder="Enter Subject" />
+        <input type="number" id="minutes" min="1" placeholder="Minutes (e.g. 25)" />
+        <button onclick="setTimer()">Set Timer</button>
+    </div>
+
+    <div class="ring">
+        <svg viewBox="0 0 120 120">
+            <circle class="track" cx="60" cy="60" r="52" />
+            <circle class="bar" id="ringBar" cx="60" cy="60" r="52" />
+        </svg>
+        <p id="timer">25:00</p>
+    </div>
+    <p id="session"></p>
+
+    <div class="buttons">
+        <button onclick="startTimer()">▶ Start</button>
+        <button onclick="pauseTimer()">⏸ Pause</button>
+        <button onclick="resumeTimer()">⏯ Resume</button>
+        <button class="btn-dark" onclick="startBreak()">☕ Break</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let initialTime = 1500;
+    let time = 1500;
+    let interval;
+    let startTime = null;
+    let onBreak = false;
+
+    const ring = document.getElementById("ringBar");
+    const CIRC = 2 * Math.PI * 52;
+    ring.style.strokeDasharray = CIRC;
+
+    // update timer display
+    function updateDisplay() {
+        let minutes = Math.floor(time / 60);
+        let seconds = time % 60;
+        document.getElementById("timer").innerHTML =
+            minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+        ring.style.strokeDashoffset = initialTime ? CIRC * (1 - time / initialTime) : 0;
+    }
+
+    // get current time
+    function getCurrentTime() {
+        return new Date().toLocaleTimeString();
+    }
+
+    function setTimer() {
+        let mins = document.getElementById("minutes").value;
+        if (!mins || mins <= 0) return;
+        clearInterval(interval);
+        onBreak = false;
+        time = mins * 60;
+        initialTime = time;
+        updateDisplay();
+    }
+
+    // send session to backend
+    function saveSession() {
+        let timeSpent = initialTime - time;
+
+        fetch('/save_session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                duration: timeSpent,
+                subject: document.getElementById("subject").value
+            })
+        });
+    }
+
+    // start timer
+    function startTimer() {
+        clearInterval(interval);
+        startTime = getCurrentTime();
+
+        interval = setInterval(() => {
+            if (time > 0) {
+                time--;
+                updateDisplay();
+            } else {
+                clearInterval(interval);
+                let endTime = getCurrentTime();
+                document.getElementById("session").innerHTML =
+                    "📚 Studied from " + startTime + " to " + endTime;
+                if (onBreak) {
+                    onBreak = false;
+                    document.getElementById("session").innerHTML = "☕ Break over — back to it!";
+                    if (window.studyCat) window.studyCat.say("Break's over! 📚", 4000);
+                } else {
+                    saveSession();
+                    if (window.studyCat) window.studyCat.say("Session done! Great job 🎉", 4000);
+                }
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() {
+        clearInterval(interval);
+    }
+
+    function resumeTimer() {
+        startTimer();
+    }
+
+    // break mode
+    function startBreak() {
+        clearInterval(interval);
+        onBreak = true;
+        time = 300;
+        initialTime = 300;
+        updateDisplay();
+        startTimer();
+        if (window.studyCat) window.studyCat.say("Break time! Stretch 🧘", 3000);
+    }
+
+    updateDisplay();
+</script>
+{% endblock %}

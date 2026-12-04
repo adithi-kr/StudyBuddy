@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>📊 Performance Tracker</h1>
+    <p>Hours studied per subject, for each day you used the Focus Timer.</p>
+</div>
+
+<div class="card" style="max-width:820px; margin:0 auto">
+    {% if charts %}
+    <div id="chartsContainer"></div>
+    {% else %}
+    <div class="empty">
+        <span class="big">📈</span>
+        No study sessions yet. Finish a session in the Focus Timer to see your chart here.
+        <div style="margin-top:16px"><a class="btn" href="/focus">Start focusing</a></div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    let chartsData = JSON.parse('{{ charts | tojson | safe }}');
+    let container = document.getElementById("chartsContainer");
+
+    // newest day first
+    Object.keys(chartsData).reverse().forEach(date => {
+        let block = document.createElement("div");
+        block.className = "chart-block";
+
+        let title = document.createElement("h3");
+        title.innerText = "📅 " + date;
+        block.appendChild(title);
+
+        let canvas = document.createElement("canvas");
+        block.appendChild(canvas);
+        container.appendChild(block);
+
+        let subjects = [];
+        let hours = [];
+        chartsData[date].forEach(item => {
+            subjects.push(item.subject || "Untitled");
+            hours.push(item.hours);
+        });
+
+        new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: subjects,
+                datasets: [{
+                    label: "Hours Studied",
+                    data: hours,
+                    backgroundColor: ["#ffb6c1", "#ffd166", "#90e0ef", "#caffbf", "#f4a261", "#bdb2ff"],
+                    borderRadius: 10,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        labels: { color: "white", font: { size: 15, weight: "bold" } }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "white", font: { size: 14, weight: "bold" } },
+                        grid: { color: "rgba(255,255,255,0.1)" }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: "white", font: { size: 13, weight: "bold" } },
+                        grid: { color: "rgba(255,255,255,0.15)" }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <h1>Study smarter with <span class="accent">StudyBuddy</span></h1>
+        <p>Plan your tasks, stay focused with a timer, track your study hours and never miss an exam —
+            all in one cosy little desk (with a cat).</p>
+        <div class="hero-actions">
+            <a class="btn btn-big" href="/register">Get started — it's free</a>
+            <a class="btn btn-big btn-ghost" href="/login_page">I have an account</a>
+        </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+        <div class="timer-preview">25:00</div>
+        <div class="mini"><span>📋 Revise Chapter 4</span><span class="pill">today</span></div>
+        <div class="mini"><span>📊 3.5 hrs studied</span><span class="pill">this week</span></div>
+        <div class="mini"><span>⭐ Maths exam</span><span class="pill">Fri</span></div>
+    </div>
+</section>
+
+<section>
+    <h2 class="section-title">Everything you need to study</h2>
+    <div class="features">
+        <div class="feature">
+            <div class="ico">📋</div>
+            <h3>Study Planner</h3>
+            <p>A notebook-style to-do list. Tick tasks off as you finish them.</p>
+        </div>
+        <div class="feature">
+            <div class="ico">⏱</div>
+            <h3>Focus Timer</h3>
+            <p>Pomodoro-style sessions with breaks. Every session is saved.</p>
+        </div>
+        <div class="feature">
+            <div class="ico">📊</div>
+            <h3>Performance</h3>
+            <p>Colourful charts of hours studied per subject, day by day.</p>
+        </div>
+        <div class="feature">
+            <div class="ico">📅</div>
+            <h3>Calendar</h3>
+            <p>Mark exams and deadlines. Important days stand out in pink.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Hi{% if session.get('username') %}, {{ session.get('username') }}{% endif %} 👋</h1>
+    <p>Here's how your studying is going.</p>
+</div>
+
+<div class="stats">
+    <div class="stat">
+        <div class="num">{{ stats.pending }}</div>
+        <div class="lbl">📋 tasks left to do</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ stats.today_min }}<small style="font-size:18px"> min</small></div>
+        <div class="lbl">⏱ focused today</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ stats.total_hours }}<small style="font-size:18px"> hrs</small></div>
+        <div class="lbl">📊 studied in total</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="tiles">
+        <a class="tile" href="/planner">
+            <div class="ico">📋</div>
+            <h3>Study Planner</h3>
+            <p>Add and tick off your tasks.</p>
+            <span class="go">Open →</span>
+        </a>
+        <a class="tile" href="/performance">
+            <div class="ico">📊</div>
+            <h3>Performance</h3>
+            <p>See your hours by subject.</p>
+            <span class="go">Open →</span>
+        </a>
+        <a class="tile" href="/focus">
+            <div class="ico">⏱</div>
+            <h3>Focus Timer</h3>
+            <p>Start a focused session.</p>
+            <span class="go">Open →</span>
+        </a>
+        <a class="tile" href="/calendar">
+            <div class="ico">📅</div>
+            <h3>Calendar</h3>
+            <p>Plan exams and deadlines.</p>
+            <span class="go">Open →</span>
+        </a>
+    </div>
+
+    <div class="card">
+        <h2>📅 Coming up</h2>
+        {% if upcoming %}
+        <ul class="upcoming">
+            {% for e in upcoming %}
+            <li>
+                <span>{% if e.important %}⭐ {% endif %}{{ e.subject }}</span>
+                <span class="muted">{{ e.date }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty"><span class="big">🗓️</span>Nothing scheduled yet.</div>
+        {% endif %}
+        <a class="btn btn-dark" href="/calendar" style="margin-top:14px; width:100%">Open calendar</a>
+    </div>
+</div>
+{% endblock %}

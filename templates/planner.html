@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Study Planner{% endblock %}
+
+{% block content %}
+{% set done_count = tasks | selectattr('done') | list | length %}
+{% set total = tasks | length %}
+
+<div class="page-head">
+    <h1>📒 Study Planner</h1>
+    <p>Write down what you need to do, then tick it off.</p>
+</div>
+
+<div class="grid-2">
+    <div class="paper notebook">
+        <form method="POST" class="task-form">
+            <input type="text" name="task" placeholder="Write your task..." required autofocus>
+            <button type="submit">Add</button>
+        </form>
+
+        {% if tasks %}
+        <ul class="tasks">
+            {% for t in tasks %}
+            <li>
+                <input type="checkbox" aria-label="Mark done" onchange="window.location='/toggle/{{ t.id }}'" {% if
+                    t.done %}checked{% endif %}>
+                <span class="{% if t.done %}done{% endif %}">{{ t.task }}</span>
+                <a href="/delete/{{ t.id }}" class="btn icon-btn" title="Delete task" aria-label="Delete task">❌</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty"><span class="big">✏️</span>No tasks yet — add your first one above.</div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>Progress</h2>
+        <p style="margin:0; font-size:18px; font-weight:800">{{ done_count }} of {{ total }} done</p>
+        <div class="progress">
+            <div style="width: {{ (done_count / total * 100) | round | int if total else 0 }}%"></div>
+        </div>
+        <p class="muted" style="margin-bottom:0">
+            {% if total and done_count == total %}All done! Time for a break 🎉
+            {% elif total %}Keep going — you're doing great.
+            {% else %}Add a task to get started.{% endif %}
+        </p>
+    </div>
+</div>
+{% endblock %}

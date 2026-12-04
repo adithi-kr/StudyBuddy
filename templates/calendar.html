@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>📅 Study Calendar</h1>
+    <p>Add exams, deadlines and study days. Tick “Important” to highlight them.</p>
+</div>
+
+<div class="card">
+    <form method="POST" class="cal-form">
+        <input type="date" name="date" required>
+        <input type="text" name="subject" placeholder="Subject/Event" required>
+        <label class="check"><input type="checkbox" name="important"> ⭐ Important</label>
+        <button type="submit">Add</button>
+    </form>
+</div>
+
+<div class="cal-head">
+    <h2 id="monthYear"></h2>
+    <div class="arrows">
+        <button onclick="prevMonth()" aria-label="Previous month">⬅</button>
+        <button class="btn-dark" onclick="goToday()">Today</button>
+        <button onclick="nextMonth()" aria-label="Next month">➡</button>
+    </div>
+</div>
+
+<div class="calendar" id="dow"></div>
+<div class="calendar" id="calendar" style="margin-top:10px"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let eventData = JSON.parse('{{ events | tojson | safe }}');
+    let calendarDiv = document.getElementById("calendar");
+
+    let today = new Date();
+    let currentMonth = today.getMonth();
+    let currentYear = today.getFullYear();
+
+    const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+
+    document.getElementById("dow").innerHTML =
+        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => '<div class="dow">' + d + '</div>').join("");
+
+    function escapeHtml(s) {
+        const div = document.createElement("div");
+        div.textContent = s;
+        return div.innerHTML;
+    }
+
+    // parse "YYYY-MM-DD" as a local date (avoids timezone off-by-one)
+    function parseDate(str) {
+        const [y, m, d] = str.split("-").map(Number);
+        return { y: y, m: m - 1, d: d };
+    }
+
+    function renderCalendar(month, year) {
+        calendarDiv.innerHTML = "";
+
+        let firstDay = new Date(year, month, 1).getDay();
+        let daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+            calendarDiv.appendChild(document.createElement("div"));
+        }
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            let dayBox = document.createElement("div");
+            dayBox.className = "day";
+
+            if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                dayBox.classList.add("today");
+            }
+
+            let content = "<strong>" + i + "</strong>";
+
+            eventData.forEach(e => {
+                let d = parseDate(e.date);
+                if (d.d === i && d.m === month && d.y === year) {
+                    if (e.important == 1) {
+                        dayBox.classList.add("important");
+                        content += '<div class="ev" title="' + escapeHtml(e.subject) + '">⭐ ' + escapeHtml(e.subject) + "</div>";
+                    } else {
+                        content += '<div class="ev" title="' + escapeHtml(e.subject) + '">' + escapeHtml(e.subject) + "</div>";
+                    }
+                }
+            });
+
+            dayBox.innerHTML = content;
+            calendarDiv.appendChild(dayBox);
+        }
+    }
+
+    function updateHeader() {
+        document.getElementById("monthYear").innerText = monthNames[currentMonth] + " " + currentYear;
+    }
+
+    function refresh() {
+        renderCalendar(currentMonth, currentYear);
+        updateHeader();
+    }
+
+    function prevMonth() {
+        currentMonth--;
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        refresh();
+    }
+
+    function nextMonth() {
+        currentMonth++;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        refresh();
+    }
+
+    function goToday() {
+        currentMonth = today.getMonth();
+        currentYear = today.getFullYear();
+        refresh();
+    }
+
+    refresh();
+</script>
+{% endblock %}
