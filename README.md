@@ -2,6 +2,8 @@
 
 A cosy study companion web app built with Flask and SQLite. Plan your tasks, run focus sessions, track how long you study, and keep exams on a calendar, with a little black cat walking along the bottom of the screen to keep you company.
 
+**🌐 Live app: [adi22.pythonanywhere.com](https://adi22.pythonanywhere.com)**
+
 ## Features
 
 - **Study Planner**: a notebook-style to-do list with a progress bar.
