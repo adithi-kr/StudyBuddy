@@ -23,7 +23,7 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    let chartsData = JSON.parse('{{ charts | tojson | safe }}');
+    let chartsData = {{ charts | tojson }};
     let container = document.getElementById("chartsContainer");
 
     // newest day first

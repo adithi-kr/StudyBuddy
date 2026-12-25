@@ -1,15 +1,23 @@
 import os
+import re
 import secrets
-from flask import jsonify
 import sqlite3
-from flask import Flask, render_template, request, redirect, session
 from datetime import datetime
+
+from flask import Flask, jsonify, redirect, render_template, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 app = Flask(__name__)
 # Set SECRET_KEY in the environment for a stable key; otherwise a random
 # one is generated each start (everyone gets logged out on restart).
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+# Browsers won't send the login cookie with POSTs coming from other sites,
+# so another page can't add, change or delete a user's data.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+HASH_METHOD = "pbkdf2:sha256"
+HASH_PATTERN = re.compile(r"^(pbkdf2|scrypt):[^$]+\$[^$]+\$[0-9a-f]+$")
 
 
 def get_db():
@@ -59,7 +67,27 @@ CREATE TABLE IF NOT EXISTS calendar(
 """)
 
     conn.commit()
+    hash_old_passwords(conn)
     conn.close()
+
+
+def hash_old_passwords(conn):
+    """Replace passwords saved as plain text by older versions with hashes."""
+    conn.execute("BEGIN IMMEDIATE")
+    old = [
+        row for row in conn.execute("SELECT id, password FROM users").fetchall()
+        if row["password"] and not HASH_PATTERN.match(row["password"])
+    ]
+    for row in old:
+        conn.execute(
+            "UPDATE users SET password=? WHERE id=?",
+            (generate_password_hash(row["password"], method=HASH_METHOD), row["id"])
+        )
+    conn.commit()
+
+    if old:
+        # rebuild the file so the old plain text isn't left in unused space
+        conn.execute("VACUUM")
 
 
 @app.route('/')
@@ -70,16 +98,26 @@ def home():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form['username']
+        username = request.form['username'].strip()
         password = request.form['password']
 
+        if not username or not password:
+            return render_template("register.html", error="Please enter a username and password.")
+
         conn = get_db()
-        conn.execute(
-            "INSERT INTO users(username,password) VALUES(?,?)", (username, password))
+        # only inserts if nobody has this username yet
+        added = conn.execute(
+            "INSERT INTO users(username,password) SELECT ?,? "
+            "WHERE NOT EXISTS (SELECT 1 FROM users WHERE username=?)",
+            (username, generate_password_hash(password, method=HASH_METHOD), username)
+        ).rowcount
         conn.commit()
         conn.close()
 
-        return redirect('/')
+        if not added:
+            return render_template("register.html", error="That username is taken. Try another one!")
+
+        return redirect('/login_page')
     return render_template("register.html")
 
 
@@ -89,11 +127,18 @@ def login():
     password = request.form['password']
 
     conn = get_db()
-    user = conn.execute(
-        "SELECT * FROM users WHERE username=? AND password=?", (username, password)).fetchone()
+    # older versions allowed the same username twice, so check every match
+    matches = conn.execute(
+        "SELECT * FROM users WHERE username IN (?,?) ORDER BY id",
+        (username, username.strip())
+    ).fetchall()
     conn.close()
 
+    user = next(
+        (u for u in matches if check_password_hash(u['password'], password)), None)
+
     if user:
+        session.clear()
         session['user_id'] = user['id']
         session['username'] = user['username']
         return redirect('/dashboard')
@@ -162,6 +207,9 @@ def planner():
             (user_id, task)
         )
         conn.commit()
+        conn.close()
+        # redirect so refreshing the page doesn't add the task again
+        return redirect('/planner')
 
     tasks = conn.execute(
         "SELECT * FROM tasks WHERE user_id=?",
@@ -173,8 +221,11 @@ def planner():
     return render_template("planner.html", tasks=tasks)
 
 
-@app.route('/toggle/<int:task_id>')
+@app.route('/toggle/<int:task_id>', methods=['POST'])
 def toggle(task_id):
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect('/')
 
     conn = get_db()
 
@@ -184,8 +235,8 @@ def toggle(task_id):
             WHEN done = 1 THEN 0
             ELSE 1
         END
-        WHERE id = ?
-    """, (task_id,))
+        WHERE id = ? AND user_id = ?
+    """, (task_id, user_id))
 
     conn.commit()
     conn.close()
@@ -193,14 +244,17 @@ def toggle(task_id):
     return redirect('/planner')
 
 
-@app.route('/delete/<int:task_id>')
+@app.route('/delete/<int:task_id>', methods=['POST'])
 def delete(task_id):
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect('/')
 
     conn = get_db()
 
     conn.execute(
-        "DELETE FROM tasks WHERE id=?",
-        (task_id,)
+        "DELETE FROM tasks WHERE id=? AND user_id=?",
+        (task_id, user_id)
     )
 
     conn.commit()
@@ -211,11 +265,11 @@ def delete(task_id):
 
 @app.route('/performance')
 def performance():
-    conn = get_db()
     user_id = session.get('user_id')
-
     if not user_id:
         return redirect('/')
+
+    conn = get_db()
 
     study_data = conn.execute("""
         SELECT date, subject, SUM(duration) as total_time
@@ -262,12 +316,19 @@ def calendar():
         subject = request.form.get('subject')
         important = 1 if request.form.get('important') == 'on' else 0
 
+        try:
+            datetime.strptime(date or "", "%Y-%m-%d")
+        except ValueError:
+            date = None
+
         if date and subject:
             conn.execute(
                 "INSERT INTO calendar(user_id,date,subject,important) VALUES(?,?,?,?)",
                 (user_id, date, subject, important)
             )
             conn.commit()
+        conn.close()
+        return redirect('/calendar')
 
     rows = conn.execute(
         "SELECT * FROM calendar WHERE user_id=?",
@@ -284,18 +345,24 @@ def calendar():
 
 @app.route('/focus')
 def focus():
+    if not session.get('user_id'):
+        return redirect('/')
     return render_template("focus.html")
 
 
 @app.route('/save_session', methods=['POST'])
 def save_session():
-    data = request.get_json()
-    duration = data.get('duration')
-    subject = data.get('subject')   # ✅ NEW
-
     user_id = session.get('user_id')
     if not user_id:
-        return jsonify({"status": "error"})
+        return jsonify({"status": "error"}), 401
+
+    data = request.get_json()
+    duration = data.get('duration')
+    subject = data.get('subject')
+
+    # seconds, up to one full day
+    if type(duration) is not int or not 0 < duration <= 86400:
+        return jsonify({"status": "error"}), 400
 
     date = datetime.now().strftime("%Y-%m-%d")
 
@@ -310,7 +377,10 @@ def save_session():
     return jsonify({"status": "success"})
 
 
+# Runs on import too, so it also happens on hosts like PythonAnywhere
+init_db()
+
+
 if __name__ == '__main__':
-    with app.app_context():
-        init_db()
-    app.run(debug=True)
+    # Debug mode is off unless you ask for it: FLASK_DEBUG=1 python app.py
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

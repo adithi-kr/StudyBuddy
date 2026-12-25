@@ -21,10 +21,14 @@
         <ul class="tasks">
             {% for t in tasks %}
             <li>
-                <input type="checkbox" aria-label="Mark done" onchange="window.location='/toggle/{{ t.id }}'" {% if
-                    t.done %}checked{% endif %}>
+                <form method="POST" action="/toggle/{{ t.id }}">
+                    <input type="checkbox" aria-label="Mark done" onchange="this.form.submit()" autocomplete="off"
+                        {% if t.done %}checked{% endif %}>
+                </form>
                 <span class="{% if t.done %}done{% endif %}">{{ t.task }}</span>
-                <a href="/delete/{{ t.id }}" class="btn icon-btn" title="Delete task" aria-label="Delete task">❌</a>
+                <form method="POST" action="/delete/{{ t.id }}">
+                    <button type="submit" class="icon-btn" title="Delete task" aria-label="Delete task">❌</button>
+                </form>
             </li>
             {% endfor %}
         </ul>
