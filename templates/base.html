@@ -31,6 +31,7 @@
                 {% set links = [
                 ('/dashboard', '🏠', 'Dashboard'),
                 ('/planner', '📋', 'Planner'),
+                ('/plan', '🧭', 'Study plan'),
                 ('/performance', '📊', 'Performance'),
                 ('/focus', '⏱', 'Focus'),
                 ('/calendar', '📅', 'Calendar')
@@ -50,6 +51,9 @@
     </header>
 
     <main class="page">
+        {% for message in get_flashed_messages() %}
+        <div class="alert flash" role="alert">{{ message }}</div>
+        {% endfor %}
         {% block content %}{% endblock %}
     </main>
 

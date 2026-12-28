@@ -1,82 +1,83 @@
 {% extends "base.html" %}
 {% block title %}Performance{% endblock %}
 
+{% macro table(headings, rows) %}
+<details class="table-view">
+    <summary>Show as a table</summary>
+    <table>
+        <tr>{% for h in headings %}<th>{{ h }}</th>{% endfor %}</tr>
+        {% for row in rows %}
+        <tr>{% for cell in row %}<td>{{ '–' if cell is none else cell }}</td>{% endfor %}</tr>
+        {% endfor %}
+    </table>
+</details>
+{% endmacro %}
+
 {% block content %}
 <div class="page-head">
-    <h1>📊 Performance Tracker</h1>
-    <p>Hours studied per subject, for each day you used the Focus Timer.</p>
+    <h1>📊 Performance</h1>
+    <p>From the sessions you finish in the Focus Timer.</p>
 </div>
 
-<div class="card" style="max-width:820px; margin:0 auto">
-    {% if charts %}
-    <div id="chartsContainer"></div>
-    {% else %}
+{% if data.best_streak %}
+<div class="stats">
+    <div class="stat">
+        <div class="num">{{ data.week_minutes | nice_minutes }}</div>
+        <div class="lbl">this week{% if data.planned_so_far %}, of {{ data.planned_so_far | nice_minutes }} planned so far{% endif %}</div>
+    </div>
+    <div class="stat">
+        <div class="num">{{ '+' if data.change_minutes > 0 else '−' if data.change_minutes < 0 }}{{ data.change_minutes | abs | nice_minutes }}</div>
+        <div class="lbl">compared with this point last week</div>
+    </div>
+    <div class="stat">
+        <div class="num">🔥 {{ data.streak }}</div>
+        <div class="lbl">day streak (best: {{ data.best_streak }})</div>
+    </div>
+</div>
+
+<div class="charts">
+    <section class="paper">
+        <h2>This week</h2>
+        <p class="muted">{% if data.week.planned %}Hours studied next to the free hours in your <a href="/plan">study plan</a>.{% else %}Hours studied. Set your free hours in the <a href="/plan">study plan</a> to compare.{% endif %}</p>
+        <div class="plot"><canvas id="week" role="img" aria-label="Hours per day this week. The table below has the numbers."></canvas></div>
+        {% if data.week.planned %}
+        {{ table(['Day', 'Planned (h)', 'Studied (h)'], zip(data.week.labels, data.week.planned, data.week.studied)) }}
+        {% else %}
+        {{ table(['Day', 'Studied (h)'], zip(data.week.labels, data.week.studied)) }}
+        {% endif %}
+    </section>
+    <section class="paper">
+        <h2>Subjects, last 30 days</h2>
+        <p class="muted">Where your hours went.</p>
+        {% if data.subjects.names %}
+        <div class="plot"><canvas id="subjects" role="img" aria-label="Hours per subject. The table below has the numbers."></canvas></div>
+        {{ table(['Subject', 'Hours'], zip(data.subjects.names, data.subjects.hours)) }}
+        {% else %}
+        <div class="empty">No sessions in the last 30 days.</div>
+        {% endif %}
+    </section>
+    <section class="paper wide">
+        <h2>Last 12 weeks</h2>
+        <p class="muted">Hours per week, with a 4-week average to show the trend.</p>
+        <div class="plot"><canvas id="weeks" role="img" aria-label="Hours per week. The table below has the numbers."></canvas></div>
+        {{ table(['Week starting', 'Hours', '4-week average'], zip(data.weeks.starts, data.weeks.hours, data.weeks.average)) }}
+    </section>
+</div>
+{% else %}
+<div class="card">
     <div class="empty">
         <span class="big">📈</span>
-        No study sessions yet. Finish a session in the Focus Timer to see your chart here.
+        No study sessions yet. Finish a session in the Focus Timer to see your progress here.
         <div style="margin-top:16px"><a class="btn" href="/focus">Start focusing</a></div>
     </div>
-    {% endif %}
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
+{% if data.best_streak %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-    let chartsData = {{ charts | tojson }};
-    let container = document.getElementById("chartsContainer");
-
-    // newest day first
-    Object.keys(chartsData).reverse().forEach(date => {
-        let block = document.createElement("div");
-        block.className = "chart-block";
-
-        let title = document.createElement("h3");
-        title.innerText = "📅 " + date;
-        block.appendChild(title);
-
-        let canvas = document.createElement("canvas");
-        block.appendChild(canvas);
-        container.appendChild(block);
-
-        let subjects = [];
-        let hours = [];
-        chartsData[date].forEach(item => {
-            subjects.push(item.subject || "Untitled");
-            hours.push(item.hours);
-        });
-
-        new Chart(canvas, {
-            type: "bar",
-            data: {
-                labels: subjects,
-                datasets: [{
-                    label: "Hours Studied",
-                    data: hours,
-                    backgroundColor: ["#ffb6c1", "#ffd166", "#90e0ef", "#caffbf", "#f4a261", "#bdb2ff"],
-                    borderRadius: 10,
-                    borderSkipped: false
-                }]
-            },
-            options: {
-                plugins: {
-                    legend: {
-                        labels: { color: "white", font: { size: 15, weight: "bold" } }
-                    }
-                },
-                scales: {
-                    x: {
-                        ticks: { color: "white", font: { size: 14, weight: "bold" } },
-                        grid: { color: "rgba(255,255,255,0.1)" }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        ticks: { color: "white", font: { size: 13, weight: "bold" } },
-                        grid: { color: "rgba(255,255,255,0.15)" }
-                    }
-                }
-            }
-        });
-    });
-</script>
+<script id="chartData" type="application/json">{{ data | tojson }}</script>
+<script src="{{ url_for('static', filename='performance.js') }}"></script>
+{% endif %}
 {% endblock %}

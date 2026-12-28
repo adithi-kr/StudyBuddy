@@ -7,157 +7,36 @@
     <p>Pick a subject, set your minutes, and focus.</p>
 </div>
 
-<div class="card focus-card">
+<div class="card focus-card" id="focus" data-user="{{ user_id }}">
     <div class="focus-inputs">
-        <input type="text" id="subject" placeholder="Enter Subject" />
-        <input type="number" id="minutes" min="1" placeholder="Minutes (e.g. 25)" />
-        <button onclick="setTimer()">Set Timer</button>
+        <input type="text" id="subject" list="subjects" maxlength="60" placeholder="Subject" aria-label="Subject">
+        <input type="number" id="minutes" min="1" max="600" placeholder="Minutes (e.g. 25)" aria-label="Minutes">
+        <button id="setBtn">Set Timer</button>
     </div>
+    <datalist id="subjects">{% for name in subjects %}<option value="{{ name }}">{% endfor %}</datalist>
 
     <div class="ring">
-        <svg viewBox="0 0 120 120">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="track" cx="60" cy="60" r="52" />
             <circle class="bar" id="ringBar" cx="60" cy="60" r="52" />
         </svg>
         <p id="timer">25:00</p>
     </div>
-    <p id="session"></p>
+    <p id="session" role="status"></p>
 
-    <div class="buttons">
-        <button onclick="startTimer()">▶ Start</button>
-        <button onclick="pauseTimer()">⏸ Pause</button>
-        <button onclick="resumeTimer()">⏯ Resume</button>
-        <button class="btn-dark" onclick="startBreak()">☕ Break</button>
+    <div class="buttons" id="missed" hidden>
+        <button id="keepBtn">Yes, save it</button>
+        <button id="dropBtn" class="btn-dark">No, discard it</button>
+    </div>
+    <div class="buttons" id="controls">
+        <button id="startBtn">▶ Start</button>
+        <button id="pauseBtn">⏸ Pause</button>
+        <button id="finishBtn">✔ Finish early</button>
+        <button id="breakBtn" class="btn-dark">☕ Break</button>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-    let initialTime = 1500;
-    let time = 1500;
-    let interval;
-    let endsAt = 0;          // clock time (ms) when the countdown hits zero
-    let startTime = null;
-    let onBreak = false;
-    let studyTimer = null;   // study countdown to go back to after a break
-
-    const ring = document.getElementById("ringBar");
-    const CIRC = 2 * Math.PI * 52;
-    ring.style.strokeDasharray = CIRC;
-
-    // update timer display
-    function updateDisplay() {
-        let minutes = Math.floor(time / 60);
-        let seconds = time % 60;
-        document.getElementById("timer").innerHTML =
-            minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
-        ring.style.strokeDashoffset = initialTime ? CIRC * (1 - time / initialTime) : 0;
-    }
-
-    // get current time
-    function getCurrentTime() {
-        return new Date().toLocaleTimeString();
-    }
-
-    function setTimer() {
-        let secs = Math.round(document.getElementById("minutes").value * 60);
-        if (!(secs > 0)) return;
-        stopTicking();
-        onBreak = false;
-        studyTimer = null;
-        startTime = null;
-        time = secs;
-        initialTime = secs;
-        updateDisplay();
-    }
-
-    // send session to backend
-    function saveSession() {
-        fetch('/save_session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                duration: initialTime,
-                subject: document.getElementById("subject").value
-            })
-        }).then(res => {
-            if (!res.ok) throw new Error("not saved");
-        }).catch(() => {
-            document.getElementById("session").innerText =
-                "⚠️ This session couldn't be saved. Check your connection and that you're logged in.";
-        });
-    }
-
-    // Work out the time left from the clock, because browsers slow
-    // timers down when the tab is in the background.
-    function tick() {
-        time = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-        if (time === 0) finish();
-        updateDisplay();
-    }
-
-    function stopTicking() {
-        clearInterval(interval);
-        interval = null;
-    }
-
-    function finish() {
-        stopTicking();
-        if (onBreak) {
-            endBreak();
-            document.getElementById("session").innerText = "☕ Break over — back to it!";
-            if (window.studyCat) window.studyCat.say("Break's over! 📚", 4000);
-        } else {
-            document.getElementById("session").innerText =
-                "📚 Studied from " + startTime + " to " + getCurrentTime();
-            saveSession();
-            startTime = null;
-            time = initialTime;   // ready for the next session
-            if (window.studyCat) window.studyCat.say("Session done! Great job 🎉", 4000);
-        }
-    }
-
-    // start timer
-    function startTimer() {
-        if (interval) return;
-        if (!onBreak && !startTime) startTime = getCurrentTime();
-        endsAt = Date.now() + time * 1000;
-        interval = setInterval(tick, 1000);
-    }
-
-    function pauseTimer() {
-        if (!interval) return;
-        tick();
-        stopTicking();
-    }
-
-    function resumeTimer() {
-        startTimer();
-    }
-
-    // break mode: remembers where the study countdown was
-    function startBreak() {
-        if (!onBreak) {
-            pauseTimer();
-            studyTimer = { time: time, initialTime: initialTime };
-        }
-        stopTicking();
-        onBreak = true;
-        time = 300;
-        initialTime = 300;
-        updateDisplay();
-        startTimer();
-        if (window.studyCat) window.studyCat.say("Break time! Stretch 🧘", 3000);
-    }
-
-    function endBreak() {
-        onBreak = false;
-        time = studyTimer.time;
-        initialTime = studyTimer.initialTime;
-        studyTimer = null;
-    }
-
-    updateDisplay();
-</script>
+<script src="{{ url_for('static', filename='focus.js') }}"></script>
 {% endblock %}

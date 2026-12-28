@@ -20,6 +20,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html {
     scroll-behavior: smooth;
 }
@@ -541,7 +545,7 @@ label {
 /* ============ Dashboard ============ */
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 18px;
     margin-bottom: 28px;
 }
@@ -785,9 +789,9 @@ label {
 /* ============ Calendar ============ */
 .cal-form {
     display: grid;
-    grid-template-columns: 180px 1fr auto auto;
+    grid-template-columns: 170px 1.4fr 1fr 130px auto auto;
     gap: 12px;
-    align-items: center;
+    align-items: end;
 }
 
 .check {
@@ -891,17 +895,159 @@ label {
     }
 }
 
-/* ============ Performance ============ */
-.chart-block {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 18px;
+.cal-form .check {
+    min-height: 46px;
 }
 
-.chart-block h3 {
-    margin-bottom: 10px;
-    font-size: 18px;
+.event-list {
+    margin-top: 24px;
+}
+
+.event-list summary,
+.table-view summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.flash {
+    margin: 0 0 18px;
+}
+
+/* ============ Study plan ============ */
+.week-form {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.week-form input {
+    padding: 10px 8px;
+}
+
+.warning {
+    background: #fff3cd;
+    color: #5c4300;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 20px 0;
+}
+
+.warning ul {
+    margin: 6px 0;
+    padding-left: 20px;
+}
+
+.plan-days {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.plan-days > li {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.plan-days > li:last-child {
+    border-bottom: none;
+}
+
+.block {
+    display: inline-block;
+    background: #f1ecff;
+    border-radius: 8px;
+    padding: 3px 10px;
+    margin: 0 6px 6px 0;
+}
+
+.exam {
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.exam:last-child {
+    border-bottom: none;
+}
+
+.exam-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.exam form {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.exam .link-btn {
+    background: none;
+    color: inherit;
+    padding: 0;
+    text-decoration: underline;
+    font-weight: 600;
+}
+
+@media (max-width: 760px) {
+    .week-form {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .plan-days > li {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}
+
+/* ============ Performance ============ */
+.charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.charts .wide {
+    grid-column: 1 / -1;
+}
+
+.charts h2 {
+    font-size: 20px;
+}
+
+.charts .paper > p {
+    margin: 4px 0 14px;
+}
+
+.plot {
+    position: relative;
+    height: 260px;
+}
+
+.table-view {
+    margin-top: 12px;
+}
+
+.table-view table {
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.table-view th,
+.table-view td {
+    text-align: left;
+    padding: 4px 18px 4px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 860px) {
+    .charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* ============ Black cat buddy ============ */

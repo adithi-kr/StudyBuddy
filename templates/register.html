@@ -13,9 +13,9 @@
 
         <form method="POST">
             <label for="username">Username</label>
-            <input type="text" id="username" name="username" placeholder="Pick a username" required autofocus>
+            <input type="text" id="username" name="username" placeholder="Pick a username" maxlength="40" required autofocus>
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Choose a password" required>
+            <input type="password" id="password" name="password" placeholder="At least 8 characters" minlength="8" required>
             <button type="submit">Create account</button>
         </form>
 

@@ -20,6 +20,10 @@
         <div class="num">{{ stats.total_hours }}<small style="font-size:18px"> hrs</small></div>
         <div class="lbl">📊 studied in total</div>
     </div>
+    <div class="stat">
+        <div class="num">{{ stats.streak }}<small style="font-size:18px"> day{{ '' if stats.streak == 1 else 's' }}</small></div>
+        <div class="lbl">🔥 study streak</div>
+    </div>
 </div>
 
 <div class="grid-2">
@@ -33,7 +37,7 @@
         <a class="tile" href="/performance">
             <div class="ico">📊</div>
             <h3>Performance</h3>
-            <p>See your hours by subject.</p>
+            <p>See your weeks, streaks and subjects.</p>
             <span class="go">Open →</span>
         </a>
         <a class="tile" href="/focus">
@@ -51,13 +55,28 @@
     </div>
 
     <div class="card">
+        <h2>🧭 Today's plan</h2>
+        {% if today_blocks %}
+        <ul class="upcoming">
+            {% for exam, minutes in today_blocks %}
+            <li><span>{{ exam.title }}</span><strong>{{ minutes | nice_minutes }}</strong></li>
+            {% endfor %}
+        </ul>
+        {% elif plan.free and plan.days %}
+        <p class="muted">Nothing left for today. Well done!</p>
+        {% else %}
+        <p class="muted">Add an exam with study hours to get a daily plan.</p>
+        {% endif %}
+        {% if plan.short %}<p><strong>⚠️ There isn't enough time for everything.</strong></p>{% endif %}
+        <a class="btn btn-dark" href="/plan" style="margin:14px 0 28px; width:100%">Open study plan</a>
+
         <h2>📅 Coming up</h2>
         {% if upcoming %}
         <ul class="upcoming">
             {% for e in upcoming %}
             <li>
-                <span>{% if e.important %}⭐ {% endif %}{{ e.subject }}</span>
-                <span class="muted">{{ e.date }}</span>
+                <span>{% if e.important %}⭐ {% endif %}{{ e.title }}</span>
+                <span class="muted">{{ e.date | nice_date }}</span>
             </li>
             {% endfor %}
         </ul>

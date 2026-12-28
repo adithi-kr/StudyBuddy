@@ -9,11 +9,15 @@
 
 <div class="card">
     <form method="POST" class="cal-form">
-        <input type="date" name="date" required>
-        <input type="text" name="subject" placeholder="Subject/Event" required>
+        <label>Date <input type="date" name="date" required></label>
+        <label>Exam or event <input type="text" name="title" maxlength="100" placeholder="e.g. DBMS final" required></label>
+        <label>Subject <input type="text" name="subject" maxlength="60" list="subjects" placeholder="e.g. DBMS"></label>
+        <label>Study hours <input type="number" name="hours" min="0.5" max="500" step="0.5" placeholder="optional"></label>
         <label class="check"><input type="checkbox" name="important"> ⭐ Important</label>
         <button type="submit">Add</button>
     </form>
+    <datalist id="subjects">{% for name in subjects %}<option value="{{ name }}">{% endfor %}</datalist>
+    <p class="muted" style="margin:14px 0 0">Add study hours and the <a href="/plan">Study plan</a> will fit them into your free time.</p>
 </div>
 
 <div class="cal-head">
@@ -27,6 +31,22 @@
 
 <div class="calendar" id="dow"></div>
 <div class="calendar" id="calendar" style="margin-top:10px"></div>
+
+{% if events %}
+<details class="paper event-list">
+    <summary>All events ({{ events | length }})</summary>
+    <ul class="tasks">
+        {% for e in events %}
+        <li>
+            <span>{% if e.important %}⭐ {% endif %}{{ e.title }} · {{ e.date | nice_date }} {{ e.date[:4] }}</span>
+            <form method="POST" action="/events/{{ e.id }}/delete">
+                <button type="submit" class="icon-btn" aria-label="Delete {{ e.title }}">❌</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+</details>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -81,9 +101,9 @@
                 if (d.d === i && d.m === month && d.y === year) {
                     if (e.important == 1) {
                         dayBox.classList.add("important");
-                        content += '<div class="ev" title="' + escapeHtml(e.subject) + '">⭐ ' + escapeHtml(e.subject) + "</div>";
+                        content += '<div class="ev" title="' + escapeHtml(e.title) + '">⭐ ' + escapeHtml(e.title) + "</div>";
                     } else {
-                        content += '<div class="ev" title="' + escapeHtml(e.subject) + '">' + escapeHtml(e.subject) + "</div>";
+                        content += '<div class="ev" title="' + escapeHtml(e.title) + '">' + escapeHtml(e.title) + "</div>";
                     }
                 }
             });
