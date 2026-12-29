@@ -175,7 +175,7 @@ The tests cover the algorithm, SQL reports, database upgrades, input checks and 
 
 Built by **Adithi K R**, Computer Science student at New Horizon College of Engineering, Bangalore. GitHub: [@adithi-kr](https://github.com/adithi-kr)
 
-Bug reports and suggestions are welcome as [issues](https://github.com/adithi-kr/StudyBuddy/issues). For a code change, open an issue first, keep the pull request to one topic, and make sure `python -m pytest` passes.
+Bug reports and suggestions are welcome as [issues](https://github.com/adithi-kr/StudyBuddy/issues). For a code change, open an issue first, keep the pull request to one topic, and make sure `python -m pytest` passes. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
